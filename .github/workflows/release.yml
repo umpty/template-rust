@@ -45,7 +45,7 @@ jobs:
       - run: rustup toolchain install
       - run: |
           cargo metadata --no-deps --format-version 1 |
-            jq -e --arg version "${GITHUB_REF_NAME#v}" '[.packages[] | select(.publish != []) | .version] | unique == [$version]'
+            jq -e --arg version "${GITHUB_REF_NAME#v}" '[.packages[].version] | unique == [$version]'
       - run: |
           name="${GITHUB_REPOSITORY#*/}"
           binaries=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[].targets[] | select(.kind | index("bin")) | .name' | tr -d '\r')
@@ -86,6 +86,7 @@ jobs:
               tar -czf "dist/$dir.tar.gz" "$dir"
             fi
           done
+      - run: if [ -f project.mk ] && grep -q '^bundle:' project.mk; then make bundle VERSION="${GITHUB_REF_NAME#v}"; fi
       - if: ${{ strategy.job-index == 0 }}
         uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:

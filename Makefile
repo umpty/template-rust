@@ -19,7 +19,7 @@ lint:
 	cargo machete
 
 test:
-	cargo llvm-cov --workspace --all-features --locked --fail-under-lines $(COVERAGE)
+	cargo llvm-cov --workspace --all-features --locked --fail-under-lines $(COVERAGE) $(if $(UNCOVERED),--ignore-filename-regex '$(UNCOVERED)')
 	cargo test --workspace --all-features --doc --locked
 
 audit:
@@ -35,6 +35,8 @@ sbom:
 	command -v cargo-cyclonedx > /dev/null || cargo install --locked cargo-cyclonedx
 	mkdir -p dist
 	cargo cyclonedx --format json --spec-version 1.5
-	find . -name '*.cdx.json' -not -path './dist/*' -not -path './target/*' -exec mv {} dist/ \;
+	find . -name template-rust.cdx.json -not -path './dist/*' -not -path './target/*' -exec mv {} dist/ \;
+	find . -name '*.cdx.json' -not -path './dist/*' -not -path './target/*' -delete
+	test -f dist/template-rust.cdx.json
 
 -include project.mk
