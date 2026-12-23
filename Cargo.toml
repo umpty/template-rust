@@ -8,6 +8,7 @@ license = "MIT"
 repository = "https://github.com/umpty/template-rust"
 
 [dependencies]
+cpal = "0.18.2"
 
 [lints.rust]
 unsafe_code = "deny"

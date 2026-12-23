@@ -7,6 +7,7 @@ pub fn greet(name: &str) -> String {
 }
 
 pub fn run(out: &mut impl Write) -> io::Result<()> {
+    let _ = cpal::default_host().id();
     writeln!(out, "{}", greet("world"))
 }
 
