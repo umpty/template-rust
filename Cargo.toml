@@ -1,0 +1,9 @@
+[package]
+name = "template-rust"
+version = "0.1.0"
+edition = "2024"
+description = "Starting point for umpty Rust projects"
+license = "MIT"
+repository = "https://github.com/umpty/template-rust"
+
+[dependencies]
