@@ -8,9 +8,11 @@ setup:
 	for tool in cargo-deny cargo-llvm-cov cargo-machete; do command -v $$tool > /dev/null || cargo install --locked $$tool; done
 
 fmt:
+	cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
 	cargo fmt --all
 
 lint:
+	@cargo --version | grep -qF "$$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" || { echo "cargo is not the one from rust-toolchain.toml. Put the directory of rustup first on the PATH." >&2; exit 1; }
 	cargo fmt --all --check
 	CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --all-features --locked
 	CARGO_BUILD_WARNINGS=deny RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
