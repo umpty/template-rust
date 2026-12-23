@@ -4,11 +4,21 @@
 
 Starting point for umpty Rust projects.
 
-## Install
+## Install and update
+
+Linux and macOS:
 
 ```sh
-cargo install template-rust
+curl -fsSL https://raw.githubusercontent.com/umpty/install/main/install.sh | sh -s -- template-rust
 ```
+
+Windows:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/umpty/install/main/install.ps1))) -Name template-rust
+```
+
+Run the same command again to update. With Homebrew: `brew install umpty/tap/template-rust` and `brew upgrade`.
 
 ## Usage
 
