@@ -16,11 +16,11 @@ concurrency:
 
 jobs:
   repo:
-    uses: umpty/.github/.github/workflows/repo.yml@main
+    uses: umpty/.github/.github/workflows/repo.yml@lint
   check:
     if: ${{ !cancelled() }}
     needs: repo
-    uses: umpty/.github/.github/workflows/rust.yml@main
+    uses: umpty/.github/.github/workflows/rust.yml@lint
     with:
       os: ${{ needs.repo.outputs.os }}
       packages: ${{ needs.repo.outputs.packages }}
