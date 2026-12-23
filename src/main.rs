@@ -1,17 +1,5 @@
-fn greet(name: &str) -> String {
-    format!("hello, {name}")
-}
+use template_rust::greet;
 
 fn main() {
     println!("{}", greet("world"));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn greets() {
-        assert_eq!(greet("world"), "hello, world");
-    }
 }

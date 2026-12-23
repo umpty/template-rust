@@ -19,10 +19,10 @@ template-rust
 ## Development
 
 ```sh
-cargo fmt
-cargo clippy --all-targets
-cargo test
+make check
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
