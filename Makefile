@@ -1,6 +1,6 @@
 COVERAGE ?= 90
 
-.PHONY: check setup fmt lint test audit lock build
+.PHONY: check setup fmt lint test audit lock build sbom
 
 check: lint test audit
 
@@ -28,5 +28,11 @@ lock:
 
 build:
 	cargo build --workspace --release --locked
+
+sbom:
+	command -v cargo-cyclonedx > /dev/null || cargo install --locked cargo-cyclonedx
+	mkdir -p dist
+	cargo cyclonedx --format json --spec-version 1.5
+	find . -name '*.cdx.json' -not -path './dist/*' -not -path './target/*' -exec mv {} dist/ \;
 
 -include project.mk
