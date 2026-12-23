@@ -37,7 +37,6 @@ jobs:
         shell: bash
     env:
       TARGETS: ${{ matrix.targets }}
-      RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +53,9 @@ jobs:
           mkdir dist
           if [ -z "$binaries" ]; then
             exit 0
+          fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            export RUSTFLAGS="-C target-feature=+crt-static"
           fi
           for target in $TARGETS; do
             rustup target add "$target"
