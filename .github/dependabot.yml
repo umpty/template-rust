@@ -18,3 +18,5 @@ updates:
     groups:
       all:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "umpty/*"

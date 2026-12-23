@@ -11,5 +11,5 @@ runs everything CI runs: lint, tests with coverage, dependency audit. `make fmt`
 ## Requirements
 
 - Rust through [rustup](https://rustup.rs); the toolchain is pinned in `rust-toolchain.toml`
-- `cargo install --locked cargo-deny cargo-llvm-cov`
 - make
+- `make setup` installs the remaining tools
