@@ -14,18 +14,6 @@ pub fn run(out: &mut impl Write) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    struct Closed;
-
-    impl Write for Closed {
-        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
-            Err(io::ErrorKind::BrokenPipe.into())
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
     #[test]
     fn greets() {
         assert_eq!(greet("world"), "hello, world");
@@ -39,8 +27,9 @@ mod tests {
     }
 
     #[test]
-    fn reports_closed_output() {
-        let error = run(&mut Closed).unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+    fn reports_failed_output() {
+        let mut full = [0_u8; 0];
+        let error = run(&mut full.as_mut_slice()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::WriteZero);
     }
 }
