@@ -1,4 +1,5 @@
 COVERAGE ?= 90
+SHELL := bash
 
 .PHONY: check setup fmt lint test audit lock build sbom notices
 
@@ -32,7 +33,7 @@ build:
 	cargo build --workspace --release --locked
 
 notices:
-	.github/notices.sh
+	set -o pipefail; .github/shipped.sh | .github/notices.sh NOTICES
 
 sbom:
 	command -v cargo-cyclonedx > /dev/null || cargo install --locked cargo-cyclonedx

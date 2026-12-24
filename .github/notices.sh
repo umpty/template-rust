@@ -1,50 +1,75 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+output=$1
+records=.github/notices
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+touch "$work/order"
+status=0
+
 texts() {
-  find "$1" -maxdepth 1 -type f 2> /dev/null | grep -iE '/(licen[cs]e|copying|notice|unlicense|copyright)[^/]*$' | sort || true
+  if [ -f "$1" ]; then
+    echo "$1"
+  elif [ -d "$1" ]; then
+    (cd "$1" && find . -maxdepth 2 -type f \( -ipath './licen[cs]e*' -o -ipath './copying*' -o -ipath './copyright*' \
+      -o -ipath './notice*' -o -ipath './third*party*' \)) | LC_ALL=C sort | while IFS= read -r file; do
+      echo "$1/${file#./}"
+    done
+  fi
 }
 
-if ! cargo metadata --locked --no-deps --format-version 1 | jq -e 'any(.packages[].targets[]; .kind | index("bin"))' > /dev/null; then
-  exit 0
-fi
-
-targets=()
-for target in {x86_64,aarch64}-{unknown-linux-gnu,unknown-linux-musl,apple-darwin,pc-windows-msvc}; do
-  targets+=(--target "$target")
-done
-
-missing=0
-crates=$(cargo tree --workspace --locked --edges normal,no-proc-macro "${targets[@]}" --prefix none --format '{p}' | tr -d '\r' | awk 'NF { print $1 "@" substr($2, 2) }' | sort -u)
-{
-  while IFS='|' read -r id license directory file; do
-    if ! grep -qxF "$id" <<< "$crates"; then
-      continue
-    fi
-    found=$(texts "$directory")
-    if [ -n "$file" ] && [ -f "$directory/$file" ]; then
-      found=$(printf '%s\n%s\n' "$found" "$directory/$file" | sort -u)
-    fi
-    if [ -z "$found" ] && [ -f ".github/notices/${id%@*}.txt" ]; then
-      found=.github/notices/${id%@*}.txt
-    fi
-    if [ -z "$found" ]; then
-      echo "$id ($license) has no license text. Put it in .github/notices/${id%@*}.txt" >&2
-      missing=1
-      continue
-    fi
-    printf '%s (%s)\n\n' "$id" "$license"
-    while IFS= read -r text; do
-      if [ -n "$text" ]; then
-        tr -d '\r' < "$text"
-        echo
+while IFS=$'\t' read -r name version license source copyright; do
+  record="$records/${name//[^A-Za-z0-9._-]/-}.txt"
+  : > "$work/text"
+  found=$(texts "$source")
+  if [ -f "$record" ]; then
+    found=$record
+  elif ! grep -qivE '/(notice|third)[^/]*$' <<< "$found" || [ -z "$found" ]; then
+    standard=
+    while IFS= read -r choice; do
+      if [ -z "$standard" ] && [ -f "$records/$choice.txt" ] && { [ "$choice" = Apache-2.0 ] || [ -n "$copyright" ]; }; then
+        standard="$records/$choice.txt"
       fi
-    done <<< "$found"
-    printf '%s\n\n' ----------------------------------------
-  done < <(cargo metadata --locked --all-features --format-version 1 |
-    jq -r '.packages[] | select(.source) | [.name + "@" + .version, .license // "see below", (.manifest_path | gsub("\\\\"; "/") | rtrimstr("/Cargo.toml")), .license_file // ""] | join("|")' | tr -d '\r' | sort)
-  echo "Rust standard library $(rustc --version | awk '{ print $2 }') (Apache-2.0 OR MIT)"
-  perl -0pe 's/<(style|script).*?<\/\1>//gs; s/<[^>]*>//g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&#39;/\x27/g; s/&amp;/&/g; s/[ \t\r]+\n/\n/g; s/\n{3,}/\n\n/g' \
-    "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html"
-} > NOTICES
-exit "$missing"
+    done <<< "${license// OR /$'\n'}"
+    if [ -z "$standard" ]; then
+      echo "no license text of $name $version ($license) was found. Read it at its source and put it in $record" >&2
+      status=1
+      continue
+    fi
+    if [ -n "$copyright" ]; then
+      printf '%s\n\n' "$copyright" > "$work/text"
+    fi
+    found=$(printf '%s\n%s' "$standard" "$found")
+  fi
+  while IFS= read -r file; do
+    if [ -n "$file" ]; then
+      LC_ALL=C sed $'1s/^\xef\xbb\xbf//' "$file" | tr -d '\r' >> "$work/text"
+      echo >> "$work/text"
+    fi
+  done <<< "$found"
+  sum=$(git hash-object --stdin < "$work/text")
+  if [ ! -f "$work/$sum.text" ]; then
+    mv "$work/text" "$work/$sum.text"
+    echo "$sum" >> "$work/order"
+  fi
+  version=${version#-}
+  echo "$name${version:+ $version} ($license)" >> "$work/$sum.names"
+done < <(tr -d '\r')
+
+if [ "$status" != 0 ]; then
+  exit "$status"
+fi
+{
+  if [ -s "$work/order" ]; then
+    echo "This program contains the software below, each part under its own license."
+  else
+    echo "This program contains no software of others."
+  fi
+  while IFS= read -r sum; do
+    printf '\n%s\n' "================================================================================"
+    LC_ALL=C sort -u "$work/$sum.names"
+    printf '\n'
+    cat "$work/$sum.text"
+  done < "$work/order"
+} > "$output"
