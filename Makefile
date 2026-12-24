@@ -38,9 +38,9 @@ notices:
 sbom:
 	command -v cargo-cyclonedx > /dev/null || cargo install --locked cargo-cyclonedx
 	mkdir -p dist
-	cargo cyclonedx --format json --spec-version 1.5
-	find . -name template-rust.cdx.json -not -path './dist/*' -not -path './target/*' -exec mv {} dist/ \;
+	for target in {x86_64,aarch64}-{unknown-linux-gnu,unknown-linux-musl,apple-darwin,pc-windows-msvc}; do cargo cyclonedx --format json --spec-version 1.5 --target $$target --target-in-filename || exit 1; done
+	find . -name 'template-rust_*.cdx.json' -not -path './dist/*' -not -path './target/*' -exec jq -s '.[0] * {metadata: {properties: (map(.metadata.properties[]?) | unique)}, components: (map(.components[]?) | unique_by(."bom-ref")), dependencies: (map(.dependencies[]?) | group_by(.ref) | map({ref: .[0].ref, dependsOn: (map(.dependsOn[]?) | unique)}))}' {} + > dist/template-rust.cdx.json
 	find . -name '*.cdx.json' -not -path './dist/*' -not -path './target/*' -delete
-	test -f dist/template-rust.cdx.json
+	test -s dist/template-rust.cdx.json
 
 -include project.mk
