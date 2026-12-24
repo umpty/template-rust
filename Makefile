@@ -1,6 +1,6 @@
 COVERAGE ?= 90
 
-.PHONY: check setup fmt lint test audit lock build sbom
+.PHONY: check setup fmt lint test audit lock build sbom notices
 
 check: lint test audit
 
@@ -22,7 +22,7 @@ test:
 	cargo llvm-cov --workspace --all-features --locked --fail-under-lines $(COVERAGE) $(if $(UNCOVERED),--ignore-filename-regex '$(UNCOVERED)')
 	cargo test --workspace --all-features --doc --locked
 
-audit:
+audit: notices
 	cargo deny check
 
 lock:
@@ -30,6 +30,9 @@ lock:
 
 build:
 	cargo build --workspace --release --locked
+
+notices:
+	.github/notices.sh
 
 sbom:
 	command -v cargo-cyclonedx > /dev/null || cargo install --locked cargo-cyclonedx

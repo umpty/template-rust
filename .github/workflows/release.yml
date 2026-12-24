@@ -55,6 +55,7 @@ jobs:
           if [ -z "$binaries" ]; then
             exit 0
           fi
+          make notices
           if [ "$RUNNER_OS" = Windows ]; then
             export RUSTFLAGS="-C target-feature=+crt-static"
           fi
@@ -74,7 +75,7 @@ jobs:
             esac
             dir="$name-$GITHUB_REF_NAME-$os-${target%%-*}"
             mkdir "$dir"
-            cp README.md LICENSE "$dir"
+            cp README.md LICENSE NOTICES "$dir"
             for binary in $binaries; do
               if [ "$RUNNER_OS" = Windows ]; then
                 cp "target/$target/release/$binary.exe" "$dir"
