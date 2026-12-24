@@ -3,11 +3,9 @@
 use std::io;
 use std::process::ExitCode;
 
-use template_rust::run;
+use template_rust::{exit_code, run};
 
 fn main() -> ExitCode {
-    match run(&mut io::stdout().lock()) {
-        Err(error) if error.kind() != io::ErrorKind::BrokenPipe => ExitCode::FAILURE,
-        _ => ExitCode::SUCCESS,
-    }
+    let result = run(&mut io::stdout().lock());
+    ExitCode::from(exit_code(&result, &mut io::stderr()))
 }
