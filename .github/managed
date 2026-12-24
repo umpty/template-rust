@@ -3,6 +3,7 @@
 .gitattributes
 .github/dependabot.yml
 .github/managed
+.github/notices.sh
 .github/workflows/ci.yml
 .github/workflows/release.yml
 .github/workflows/tag.yml
